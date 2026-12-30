@@ -1458,7 +1458,7 @@ function checkout(buy){
  S.model=selected;save();resume();say(buy?'Saved in your home garage':'Drive 100 m · T to return')
 }
 function endTest(){let [id,u,w,h,d]=S.test;if(S.miles-S.testStart>=100)S.action='test';S.test=null;S.model=id;S.damage[2]=d;ride=0;car=[u,w,h];x=-32;z=-23;v=a=yaw=cam=0;save();resume();say('Test drive returned')}
-const garage=(u=x,w=z)=>abs(u+112)<3.86&&w> -104&&w< -71
+const garage=(u=x,w=z)=>abs(u+112)<8.2&&w> -111&&w< -70
 function useGarage(){if(!ride&&garage()&&!S.delivered&&abs(z+95)<5){deploy(0);return true}return false}
 function deploy(i){if(!S.fleet.includes(i))return;S.model=i;S.delivered=true;car=[-112,-95,PI];ride=2;[x,z,a]=car;enter=v=yaw=cam=0;door=1;save();resume();say('W · Drive out　 E · Park and exit')}
 function inventory(){menu('Home garage','<p>Select a car to drive. The last one stays in your collection.</p>'+S.fleet.map(i=>btn(cars[i][0],'deploy('+i+')')).join(''))}
@@ -1594,8 +1594,8 @@ function ground(u,w){
 }
 function extraCollision(u,w,r){
  if(jet&&w> -293)return true;if(shore(u,w)&&r<.5)return false
- if(garage(u,w)&&u< -108&&abs(u+112)<3.83-r&&w> -103.7+r)return false
- if(garage(x,z)&&w< -88&&w> -105&&abs(u+112)>3.83-r)return true
+ if(garage(u,w)&&u< -108&&abs(u+112)<8.15-r&&w> -103.7+r)return false
+ if(garage(x,z)&&w< -88&&w> -105&&abs(u+112)>8.15-r)return true
  let i=loc(u,w)
  if(i<0)return null
  let U=u-sites[i][0],W=w-sites[i][1]
@@ -1663,8 +1663,8 @@ function liveWorld(dt){
  if(S.test&&time-S.testTime>100)endTest()
  if(escalator){camera.position.y+=max(0,3-(escalator-time))*1.27;if(time>escalator){escalator=0;levelTo(S.floor?0:1)}}
  if(hypot(x+112,z+95)<55){
- origin(-112,-96);door=mix(door,garage()||abs(x+112)<6&&abs(z+86)<12?1:0,min(1,dt*3));B(0,2+door*1.84,8,7.82,3.86*(1-door)+.04,.2,0x535964)
- for(let i=0;i<8;i++)B(0,(.32+i*.45)*(1-door)+3.84*door,8.13,7.84,.05,.1,chromeMetal)
+ origin(-112,-96);door=mix(door,garage()||abs(x+112)<6&&abs(z+86)<12?1:0,min(1,dt*3));B(0,2+door*1.84,8,16.4,3.86*(1-door)+.04,.2,0x535964)
+ for(let i=0;i<8;i++)B(0,(.32+i*.45)*(1-door)+3.84*door,8.13,16.4,.05,.1,chromeMetal)
  if(!S.delivered&&ride!=2&&hypot(x+112,z+95)<28){demo=0;vehicle(-112,-95,PI,2,white,0);demo=null}
  }
  if(hypot(x+32,z+32)<32)for(let j=-1;j<=1;j++){demo=(selected+j+11)%12+1;vehicle(-32+11*j,-32,time*.24+j,2,white,0);demo=null}
@@ -2491,4 +2491,121 @@ if(saved&&S.resume){
 })();
 
 </script>
+
+<script>
+// Multi-vehicle home garage update.
+(function () {
+  const HOME = [-112, -95, Math.PI];
+  const oldSave = save;
+  const oldUse = use;
+  const oldDeploy = deploy;
+  const oldCheckout = checkout;
+
+  if (!Array.isArray(S.fleet)) S.fleet = [0];
+  S.fleet = [...new Set([0, ...S.fleet])];
+  if (!S.garageCars || typeof S.garageCars !== 'object') S.garageCars = {};
+  S.fleet.forEach(id => {
+    if (!S.garageCars[id]) S.garageCars[id] = [...HOME];
+  });
+
+  // Store a vehicle in its own garage slot whenever the player exits it.
+  use = function () {
+    if (ride && !activity && !S.test) {
+      if (Math.abs(v) > 1) return oldUse();
+      const leavingType = ride;
+      const leavingModel = S.model;
+      const position = [x, z, a];
+      oldUse();
+      if (leavingType === 1) {
+        park = [...HOME];
+        S.park = [...HOME];
+      } else {
+        S.garageCars[leavingModel] = [...HOME];
+        car = [...HOME];
+        S.car = [...HOME];
+      }
+      S.delivered = true;
+      save();
+      say(leavingType === 1 ? 'Auto-rickshaw returned to the home garage' :
+        cars[leavingModel][0] + ' stored safely in your home garage');
+      return;
+    }
+    oldUse();
+  };
+
+  // Buying another car never removes an existing owned car.
+  checkout = function (buy) {
+    const previousModel = S.model;
+    oldCheckout(buy);
+    if (buy) {
+      S.fleet = [...new Set([0, ...(S.fleet || []), selected])];
+      S.garageCars[previousModel] = [...HOME];
+      S.garageCars[selected] = [...HOME];
+      car = [...HOME];
+      S.car = [...HOME];
+      save();
+    }
+  };
+
+  // Every owned car can be selected from the enlarged garage.
+  deploy = function (id) {
+    if (!S.fleet.includes(id)) return;
+    S.model = id;
+    S.delivered = true;
+    car = [...HOME];
+    S.car = [...HOME];
+    ride = 2;
+    [x, z, a] = car;
+    enter = v = yaw = cam = 0;
+    door = 1;
+    save();
+    resume();
+    say(cars[id][0] + ' selected · Drive out with W');
+  };
+
+  inventory = function () {
+    const list = S.fleet.map(id =>
+      '<div class="ddGarageVehicle"><b>' + cars[id][0] + '</b><span>' +
+      cars[id][1] + ' · ' + cash(cars[id][2]) + '</span>' +
+      btn(id === S.model ? 'Drive this car' : 'Select and drive', 'deploy(' + id + ')') +
+      '</div>'
+    ).join('');
+    menu('Expanded home garage · ' + S.fleet.length + ' vehicles',
+      '<p>All purchased cars are kept here. Leaving a car anywhere returns it to this garage automatically.</p>' +
+      '<div class="ddGarageGrid">' + list + '</div>' +
+      '<p><b>Auto-rickshaw:</b> Returned to the home garage when you leave it.</p>');
+  };
+
+  // Render the full owned collection inside the home garage.
+  const oldActors = actors;
+  actors = function (dt) {
+    oldActors(dt);
+    if (Math.hypot(x + 112, z + 95) < 48 && !ride) {
+      S.fleet.forEach((id, index) => {
+        const col = index % 3;
+        const row = Math.floor(index / 3);
+        const px = -112 + (col - 1) * 4.7;
+        const pz = -99 + row * 5.2;
+        if (Math.hypot(x - px, z - pz) > 3.4) {
+          demo = id;
+          vehicle(px, pz, Math.PI, 2, cars[id][6], 0);
+          demo = null;
+        }
+      });
+    }
+  };
+
+  // Expand the garage footprint and entrance so multiple vehicles fit.
+  const style = document.createElement('style');
+  style.textContent = `
+    .ddGarageGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}
+    .ddGarageVehicle{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid #55716f;border-radius:10px;background:#10252b}
+    .ddGarageVehicle span{font-size:12px;opacity:.8}
+  `;
+  document.head.appendChild(style);
+  S.fleet.forEach(id => { if (!S.garageCars[id]) S.garageCars[id] = [...HOME]; });
+  save();
+})();
+</script>
+
 </html>
