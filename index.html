@@ -21,7 +21,7 @@ main{position:absolute;left:6%;top:48%;transform:translateY(-50%)}h1,h2{font:nor
 #mobile .tile{display:grid;gap:7px;text-align:left;justify-content:start;letter-spacing:.25px;text-transform:none;font-size:14px;border:1px solid #ffffff23;padding:14px;border-radius:15px;background:#ffffff0c}
 .tile span{font:13px/1.35 Arial;color:#e3eaee}.tile:disabled{opacity:.55;cursor:default}#mobile a{color:#ffb435}.nav{margin-top:auto;padding-top:16px;justify-content:center}.nav button{border-radius:25px;font-size:10px;padding:10px 16px}
 #reaction{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);text-align:center;padding:12px 28px;background:#071420ea;border-radius:10px;border-left:4px solid #ffb435;font-size:18px;line-height:1.4}#reaction small{color:#ffb435}.localTrips{display:flex;gap:6px}.localTrips button{padding:13px 7px;font-size:10px;flex:1}.resumeLine{font-size:15px;letter-spacing:.35px;margin-bottom:14px}#saveWarn{position:fixed;top:13%;left:3%;background:#482323;color:white;padding:8px}#loadSave{border:0;font-size:10px;padding:8px;background:#0a182599;letter-spacing:1px}
-.localTrips button{background:#153747;color:#ffdda5} .localTrips button:hover{background:#244a5b} .localTrips button:disabled{opacity:.45}#mobile .apps{margin:14px 0} </style>
+.localTrips button{background:#153747;color:#ffdda5} .localTrips button:hover{background:#244a5b} .localTrips button:disabled{opacity:.45}#mobile .apps{margin:14px 0} .garageFleet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.garageFleet button{min-height:44px;white-space:normal}.garageFleet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.garageFleet button{min-height:44px;white-space:normal}</style>
 <canvas id=game></canvas><div id=shade></div>
 <div id=home>
 <header><div class="row cap"><svg style="width:39px;height:36px;color:#ffb435" viewBox="0 0 40 38"><path d="M3 34h34M6 34V9l2-5 2 5v25m20 0V9l2-5 2 5v25M5 12h6m18 0h6M10 16h20M10 20h20M14 34v-6q0-3 6-6 6 3 6 6v6M14 16v-4m12 4v-4M17 16v-3l3-4 3 4v3"/></svg>DECCAN <span class=gold style="margin-left:-9px">STUDIOS</span></div>
@@ -164,12 +164,12 @@ const $=id=>document.getElementById(id),T=THREE,{sin,cos,abs,min,max,round,floor
 const names=['Kondapur','HITEC City','Madhapur','Jubilee Hills','Banjara Hills','Gachibowli','Manikonda','Shaikpet','Tolichowki','Mehdipatnam','Narsingi','Ibrahim Bagh','Pasha Colony','Baba Colony','Golconda','Puppalaguda','Gandipet','Langar Houz','Attapur','Old City','Kokapet','Rajendranagar','Shamshabad','Venkatapuram','Baba Nagar']
 let point=i=>i>=25?outer[i-25]:[i%5*64-128,floor(i/5)*64-128],area=(x,z)=>outside(x,z)??clamp(round(x/64)+2,0,4)+5*clamp(round(z/64)+2,0,4)
 let state={fleet:[0],model:0,wear:0,shoe:0,hat:0,items:[],hotel:[],floor:0,miles:0,swam:0,visits:0,damage:[0,0,0],side:-1,part:0,finished:[],x:-7.1,z:14,a:0,money:0,done:0,found:[],seen:[],mode:0,fx:.55,amb:.5,mus:.4,weather:0,clock:17.55,show:false},saved=false
-try{let r=localStorage.DeccanDrive_v1;if(r){Object.assign(state,JSON.parse(r));saved=true;$('start').firstChild.nodeValue='CONTINUE '}}catch{}
-let S=state,x=S.x,z=S.z,a=S.a,ride=S.ride||0,park=S.park||[-5.8,12,0],car=S.car||[-112,-95,PI],running=false,ready=false,keys={},cam=S.cam??0,yaw=0,pitch=S.pitch??0,v=0,walk=0,jump=S.jump??0,vy=S.vy??0,step=S.step??0,time=S.elapsedWorld??0,tick=0,fps=0,last=0,frames=0,elapsed=0,q=1,scale=1,target=null,near='',place=-1,light=S.light??false,notice,enter=0,from,brake,jobTime=S.jobTime??0,stage=S.stage??0
+try{let r=localStorage.DeccanDrive_v1||localStorage.DeccanDrive_backup_v1;if(r){Object.assign(state,JSON.parse(r));saved=true;$('start').firstChild.nodeValue='CONTINUE '}}catch{}
+state.upgrades=state.upgrades||{};state.fleet=Array.isArray(state.fleet)?state.fleet:[0];state.finished=Array.isArray(state.finished)?state.finished:[];state.showroomCars=Array.isArray(state.showroomCars)?state.showroomCars:[];let S=state,x=S.x,z=S.z,a=S.a,ride=S.ride||0,park=S.park||[-5.8,12,0],car=S.car||[-112,-95,PI],running=false,ready=false,keys={},cam=S.cam??0,yaw=0,pitch=S.pitch??0,v=0,walk=0,jump=S.jump??0,vy=S.vy??0,step=S.step??0,time=S.elapsedWorld??0,tick=0,fps=0,last=0,frames=0,elapsed=0,q=1,scale=1,target=null,near='',place=-1,light=S.light??false,notice,enter=0,from,brake,jobTime=S.jobTime??0,stage=S.stage??0
 let music=$('music'),street=$('street')
 function save(){
  if(leaving||!ready)return
- Object.assign(S,{x,z,a,ride,park,car,cam,pitch,light,stage,jobTime,gps,boosted,step,jump,vy,resume:true,elapsedWorld:time,roadState:traffic.map(t=>[+t.pos.toFixed(3),+t.pace.toFixed(2)]),startedAt:tripDamage,remaining:max(0,deadline-time)});try{localStorage.DeccanDrive_v1=JSON.stringify(S);$('saveWarn').hidden=true}catch{$('saveWarn').hidden=false}}
+ Object.assign(S,{x,z,a,ride,park,car,cam,pitch,light,stage,jobTime,gps,boosted,step,jump,vy,resume:true,elapsedWorld:time,roadState:traffic.map(t=>[+t.pos.toFixed(3),+t.pace.toFixed(2)]),startedAt:tripDamage,remaining:max(0,deadline-time)});try{let snapshot=JSON.stringify(S);localStorage.DeccanDrive_v1=snapshot;localStorage.DeccanDrive_backup_v1=snapshot;$('saveWarn').hidden=true}catch{$('saveWarn').hidden=false}}
 function volume(){music.volume=S.mus;street.volume=S.amb*.75;if(ac){bus.gain.value=S.fx;air.gain.value=S.amb}}
 music.onplay=music.onpause=()=>{$('sound').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z '+(music.paused?'M16 10l5 5m0-5-5 5':'M16 9q3 3 0 6m3-9q6 6 0 12')+'"/></svg>'};music.onpause()
 function full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}
@@ -480,7 +480,7 @@ function use(){if(activity)return endRide();if(S.test)return endTest();if(useGar
  if(abs(v)>1)return say('Brake before getting out')
  let spot;for(let offset of [-1.7,1.7,-2.4,2.4]){let u=x+offset*cos(a),w=z+offset*sin(a);if(!blocked(u,w,.3)){spot=[u,w];break}}
  if(!spot)return say('Move away from the wall')
- from=[x,z];if(ride==1)park=[x,z,a];else car=[x,z,a];ride=0;[x,z]=spot;v=0
+ from=[x,z];if(ride==1)park=[x,z,a];else car=[x,z,a];if(garage(x,z))S.delivered=false;ride=0;[x,z]=spot;v=0
  }else{
  if(!near)return say('Stand beside a vehicle')
  if(near==2&&!S.done&&!S.delivered)return say('Complete the first job to unlock this car')
@@ -719,13 +719,14 @@ function sideTarget(){
  if(S.side>=4)return newTarget();let g=gigs[S.side],id=g.route[S.part],[u,w]=point(id)
  if(S.side==0){u=-70;w=-109}return {u,w,id,i:9,title:g.title+' · '+(S.part+1)+'/'+g.route.length,note:g.note+(S.side==1&&S.part?' · '+Math.ceil(max(0,deadline-time))+' s':'')}
 }
-function accept(i){S.side=i;S.part=0;S.timer=time;S.action='';gps=null;save();resume();say(gigs[i].title+' · Follow the gold route')}
+function accept(i){if(!Number.isInteger(i)||!gigs[i])return;S.side=i;S.part=0;S.timer=time;S.action='';S.finished=S.finished||[];gps=null;save();resume();say(gigs[i].title+' accepted · Follow the gold route')}
 function finishGig(){
- let g=gigs[S.side];S.money+=g.pay;if(!S.finished.includes(S.side))S.finished.push(S.side)
- S.side=-1;S.part=0;save();fx(580,.5,.22,false,995);say(g.title+' complete · +₹'+g.pay)
+ if(S.side<0)return;let g=gigs[S.side];if(!g)return;S.money=(Number(S.money)||0)+g.pay;S.finished=S.finished||[];if(!S.finished.includes(S.side))S.finished.push(S.side)
+ S.side=-1;S.part=0;S.action='';gps=null;save();fx(580,.5,.22,false,995);say(g.title+' complete · +₹'+g.pay)
 }
 function sideTick(){if(S.side>=4)return newJobTick();
  let m=sideTarget()
+ if(S.side===0&&hypot(x-m.u,z-m.w)<7){finishGig();return mission()}
  if(S.side==1&&S.part&&time>deadline){S.part=0;say('Order expired · Return to the bakery');return sideTarget()}
  if(S.side==3&&S.part&&S.crashes!==tripDamage){S.part=0;say('Fragile cargo damaged · Restart pickup');return sideTarget()}
  if(hypot(x-m.u,z-m.w)<5.8&&ride&&S.side!=0&&(S.side!=2||ride==1&&abs(v)<.7)){
@@ -1411,8 +1412,13 @@ const cars=[
 ['Raftaar','Sport',85000,181,95,15,0xb41d24,4.48,1.32,1.97],
 ['Sitara','Luxury',80000,154,86,12,0xf7f3ed,4.9,1.52,1.95],
 ['Noor','Luxury',90000,169,88,13,0x422955,5.08,1.56,1.98],
-['Falak','Luxury',95000,176,92,14,0x151923,5.2,1.58,2]]
-const current=()=>cars[S.model],cash=n=>'₹'+n.toLocaleString('en-IN'),colorsWear=[0xb94820,0x247ead,0x202539,0xffda9a,0x20b595,0x73392b,0x382488]
+['Falak','Luxury',95000,176,92,14,0x151923,5.2,1.58,2],
+['Vortex GT','Supercar',125000,205,94,17,0x13b8d4,4.62,1.24,1.96],
+['Astra R','Supercar',145000,218,96,19,0xd92e48,4.55,1.22,1.94],
+['Falcon X','Hypercar',175000,232,93,21,0xe8c44b,4.8,1.18,1.98],
+['Neon RS','Sport',118000,198,97,18,0x8b52e8,4.42,1.26,1.91],
+['Tempest','Hypercar',210000,245,95,23,0x202a39,4.9,1.2,1.95]]
+const current=()=>{let c=cars[S.model],u=(S.upgrades&&S.upgrades[S.model])||0;return c?[c[0],c[1],c[2],c[3]+u*8,Math.min(100,c[4]+u*2),c[5]+u*1.2,...c.slice(6)]:cars[0]},cash=n=>'₹'+n.toLocaleString('en-IN'),colorsWear=[0xb94820,0x247ead,0x202539,0xffda9a,0x20b595,0x73392b,0x382488]
 function details(c){
  let h=c[8],d=c[7]
  for(let i of [-1,1]){
@@ -1445,23 +1451,26 @@ function wardrobe(){
 }
 function changeLook(k,i){S[k]=i;cam=0;save();resume();say('Outfit saved')}
 function showroom(i=selected){
- selected=i;let [name,kind,price,speed,handling,power]=cars[i]
- menu(name+' · '+kind,'<p>'+cash(price)+'　 /　 Wallet '+cash(S.money)+'</p><p>'+speed+' km/h　 ·　 Handling '+handling+'/100<br>Acceleration '+power+' m/s²</p>'+btn('Inspect on podium','resume()')+btn('Test drive','checkout(false)')+btn(S.fleet.includes(i)?'Send to garage':'Buy · '+cash(price),'checkout(true)')+'<p>'+cars.slice(1).map((c,j)=>btn((j+1==i?'◆ ':'')+c[0],'showroom('+(j+1)+')')).join('')+'</p>')
+ selected=i;let [name,kind,price,speed,handling,power]=cars[i];let parked=[car,park].some(p=>p&&Math.hypot(p[0]+32,p[1]+12)<22)||S.showroomCars.length>0
+ let actions=parked?btn('Upgrade my parked vehicle · ₹25,000','upgradeCurrent()')+btn('Buy this vehicle · '+cash(price),'checkout(true)'):btn(S.fleet.includes(i)?'Select owned vehicle':'Buy · '+cash(price),'checkout(true)')
+ menu(name+' · '+kind,'<p>'+cash(price)+'　 /　 Wallet '+cash(S.money)+'</p><p>'+speed+' km/h　 ·　 Handling '+handling+'/100<br>Acceleration '+power+' m/s²</p>'+btn('Inspect on podium','resume()')+btn('Test drive','checkout(false)')+actions+'<p><b>SPORT & PREMIUM LINEUP</b><br>'+cars.slice(1).map((c,j)=>btn((j+1==i?'◆ ':'')+c[0]+' · '+cash(c[2]),'showroom('+(j+1)+')')).join('')+'</p>')
 }
+function upgradeCurrent(){if(!S.fleet.includes(S.model))return say('Bring one of your owned vehicles to the showroom');if(!spend(25000))return;S.upgrades=S.upgrades||{};S.upgrades[S.model]=(S.upgrades[S.model]||0)+1;save();resume();say(cars[S.model][0]+' upgraded · +8 km/h')}
+
 function checkout(buy){
  if(buy&&!S.fleet.includes(selected)){
  if(S.money<cars[selected][2])return say('Insufficient money · Try phone jobs')
  S.money-=cars[selected][2];S.fleet.push(selected)
  }
  if(!buy){S.test=[S.model,...car,S.damage[2]];car=[-32,5.7,PI/2];ride=2;[x,z,a]=car;v=cam=yaw=0;S.damage[2]=0;S.testStart=S.miles;S.testTime=time}
- else{car=[-112,-95,PI];S.delivered=true}
+ else{if(Math.hypot(car[0]+32,car[1]+12)<22&&!S.showroomCars.some(p=>p.model===S.model&&Math.hypot(p.car[0]-car[0],p.car[1]-car[1])<2))S.showroomCars.push({model:S.model,car:[...car]});car=[-32,-8,PI];S.delivered=true;S.model=selected}
  S.model=selected;save();resume();say(buy?'Saved in your home garage':'Drive 100 m · T to return')
 }
 function endTest(){let [id,u,w,h,d]=S.test;if(S.miles-S.testStart>=100)S.action='test';S.test=null;S.model=id;S.damage[2]=d;ride=0;car=[u,w,h];x=-32;z=-23;v=a=yaw=cam=0;save();resume();say('Test drive returned')}
-const garage=(u=x,w=z)=>abs(u+112)<8.2&&w> -111&&w< -70
+const garage=(u=x,w=z)=>abs(u+112)<13.5&&w> -117&&w< -70
 function useGarage(){if(!ride&&garage()&&!S.delivered&&abs(z+95)<5){deploy(0);return true}return false}
 function deploy(i){if(!S.fleet.includes(i))return;S.model=i;S.delivered=true;car=[-112,-95,PI];ride=2;[x,z,a]=car;enter=v=yaw=cam=0;door=1;save();resume();say('W · Drive out　 E · Park and exit')}
-function inventory(){menu('Home garage','<p>Select a car to drive. The last one stays in your collection.</p>'+S.fleet.map(i=>btn(cars[i][0],'deploy('+i+')')).join(''))}
+function inventory(){menu('Expanded home garage · 5-car capacity','<p>Your collection stays saved. Select a vehicle to drive out.</p><div class=garageFleet>'+S.fleet.map(i=>btn(cars[i][0]+' · '+cars[i][1],'deploy('+i+')')).join('')+'</div>')}
 const venues=['Clothing','Electronics','Shoes','Supermarket','Food court','Café','Restaurant'],goods=['Indigo silk','Photo drone','Gold trainers','Picnic basket','Biryani','Irani chai','Thali'],prices=[600,1200,450,150,180,40,260]
 function shop(i){menu(venues[i],'<p>'+goods[i]+'　 ·　 '+cash(prices[i])+'　 /　 '+cash(S.money)+'</p>'+btn(i<3&&S.items.includes(i)?'Owned':'Buy','order('+i+')'))}
 function order(i){if(i<3&&S.items.includes(i))return resume();if(!spend(prices[i]))return;S.items.push(i);if(i==0)S.wear=6;if(i==2)S.shoe=4;if(i>=3)boosted=60;save();resume();say(i>=3?'Sprint boost · 60 seconds':i==1?'Drone camera · V':goods[i]+' equipped')}
@@ -1663,11 +1672,11 @@ function liveWorld(dt){
  if(S.test&&time-S.testTime>100)endTest()
  if(escalator){camera.position.y+=max(0,3-(escalator-time))*1.27;if(time>escalator){escalator=0;levelTo(S.floor?0:1)}}
  if(hypot(x+112,z+95)<55){
- origin(-112,-96);door=mix(door,garage()||abs(x+112)<6&&abs(z+86)<12?1:0,min(1,dt*3));B(0,2+door*1.84,8,16.4,3.86*(1-door)+.04,.2,0x535964)
- for(let i=0;i<8;i++)B(0,(.32+i*.45)*(1-door)+3.84*door,8.13,16.4,.05,.1,chromeMetal)
- if(!S.delivered&&ride!=2&&hypot(x+112,z+95)<28){demo=0;vehicle(-112,-95,PI,2,white,0);demo=null}
+ origin(-112,-96);door=mix(door,garage()||abs(x+112)<6&&abs(z+86)<12?1:0,min(1,dt*3));B(0,2+door*1.84,8,27,3.86*(1-door)+.04,.2,0x535964)
+ for(let i=0;i<8;i++)B(0,(.32+i*.45)*(1-door)+3.84*door,8.13,27,.05,.1,chromeMetal)
+ if(ride!=2&&hypot(x+112,z+95)<28){for(let j=0;j<Math.min(5,S.fleet.length);j++){demo=S.fleet[j];vehicle(-122+j*5,-95,PI,2,white,0)}demo=null}
  }
- if(hypot(x+32,z+32)<32)for(let j=-1;j<=1;j++){demo=(selected+j+11)%12+1;vehicle(-32+11*j,-32,time*.24+j,2,white,0);demo=null}
+ if(hypot(x+32,z+32)<38){for(let j=-1;j<=1;j++){demo=(selected+j+11)%cars.length;vehicle(-32+11*j,-32,time*.24+j,2,white,0);demo=null}for(let p of S.showroomCars){demo=p.model;vehicle(p.car[0],p.car[1],p.car[2],p.type||2,white,0,true)}demo=null}
  if(ride==2&&cam==1){origin(x,z,a,bridge(x,z));B(0,1.05,-.72,1.92,.4,.54,navy);for(let i=0;i<16;i++)B(.19*sin(i*PI/8),1.21+.19*cos(i*PI/8),-.43,.09,.032,.044,black,0,0,-i*PI/8)}
  if(n==1){origin(-160,32);for(let i=0;i<18;i++){let p=(i+time*3)%18;B(-4,.3+p*.22,-6-p*.44,2.6,.24,.46,chromeMetal)}}
  if(n>=1&&n<=3&&S.floor==-1)for(let j=-2;j<=2;j++){demo=j+5;vehicle(sites[n][0]+j*4,sites[n][1]-4,0,2,white,0);demo=null}
@@ -2604,6 +2613,151 @@ if(saved&&S.resume){
   `;
   document.head.appendChild(style);
   S.fleet.forEach(id => { if (!S.garageCars[id]) S.garageCars[id] = [...HOME]; });
+  save();
+})();
+</script>
+
+
+<script>
+// Showroom parking + upgrade interaction fix.
+// Keeps the existing vehicle models, handling and visual design unchanged.
+(function () {
+  if (!Array.isArray(S.showroomCars)) S.showroomCars = [];
+  const previousUse = use;
+  const previousInteract = interact;
+
+  function atShowroom(u=x, w=z) {
+    // The showroom and its forecourt are centred around (-32, -12).
+    return Math.hypot(u + 32, w + 12) < 29;
+  }
+
+  function showroomParkingSpot(index) {
+    const slots = [
+      [-43, -12, Math.PI / 2],
+      [-36, -12, Math.PI / 2],
+      [-29, -12, Math.PI / 2],
+      [-22, -12, Math.PI / 2],
+      [-15, -12, Math.PI / 2]
+    ];
+    return [...slots[index % slots.length]];
+  }
+
+  // When leaving any vehicle at the showroom, save it in the showroom forecourt.
+  use = function () {
+    if (ride && !activity && !S.test && atShowroom()) {
+      if (Math.abs(v) > 1) return previousUse();
+      const type = ride;
+      const model = S.model || 0;
+      const spot = showroomParkingSpot(S.showroomCars.length);
+      const parked = { model, car: spot, type };
+      previousUse(); // performs the normal exit animation and puts the player on foot
+      S.showroomCars.push(parked);
+      // Keep the showroom's parking collection persistent and do not replace the home garage.
+      save();
+      say(type === 1
+        ? 'Auto-rickshaw parked in the showroom forecourt'
+        : (cars[model] ? cars[model][0] : 'Your car') + ' parked in the showroom forecourt');
+      return;
+    }
+    return previousUse();
+  };
+
+  function DDUpgradeMenu() {
+    const parked = S.showroomCars[S.showroomCars.length - 1];
+    if (!parked) return say('Park a vehicle in the showroom first');
+    const level = parked.engineLevel || 0;
+    const nextCost = level === 0 ? 2000 : 7000;
+    const name = parked.type === 1 ? 'Auto-rickshaw' : (cars[parked.model] ? cars[parked.model][0] : 'Vehicle');
+    const paintChoices = [
+      ['Electric Blue', '#168cff'], ['Racing Red', '#e53935'],
+      ['Neon Green', '#39d353'], ['Pearl White', '#f2f4f8'],
+      ['Midnight Black', '#171a22'], ['Sunset Orange', '#ff8617']
+    ];
+    const paintButtons = paintChoices.map(([label, colour]) =>
+      '<button style="background:' + colour + ';color:' + (label === 'Pearl White' || label === 'Neon Green' ? '#101820' : '#fff') +
+      ';border:2px solid #fff;font-weight:800" onclick="DDPaintVehicle(&quot;' + label + '&quot;,&quot;' + colour + '&quot;)">' +
+      label + ' · ₹5,000</button>'
+    ).join('');
+    menu('VEHICLE UPGRADE STUDIO',
+      '<p><b>' + name + '</b><br>Engine level: ' + level + '</p>' +
+      '<button style="background:linear-gradient(135deg,#00b4d8,#0877d1);color:white;border:2px solid #8ceaff;font-weight:900;box-shadow:0 0 14px #00b4d899" onclick="DDEngineUpgrade()">⚡ ENGINE UPGRADE · ₹' + nextCost.toLocaleString('en-IN') + '</button>' +
+      '<p>Engine stage 1: ₹2,000 · Engine stage 2: ₹7,000</p>' +
+      '<p><b>🎨 CUSTOM PAINT · ₹5,000</b></p>' + paintButtons +
+      '<button onclick="showroom(' + (selected || 1) + ')">Back to showroom</button>');
+  }
+
+  function DDEngineUpgrade() {
+    const parked = S.showroomCars[S.showroomCars.length - 1];
+    if (!parked) return say('Park a vehicle in the showroom first');
+    const level = parked.engineLevel || 0;
+    if (level >= 2) return say('Engine is already at maximum upgrade level');
+    const cost = level === 0 ? 2000 : 7000;
+    if (!spend(cost)) return;
+    parked.engineLevel = level + 1;
+    S.showroomCars[S.showroomCars.length - 1] = parked;
+    save();
+    say('Engine upgraded to level ' + parked.engineLevel + '!');
+    DDUpgradeMenu();
+  }
+
+  function DDPaintVehicle(label, colour) {
+    const parked = S.showroomCars[S.showroomCars.length - 1];
+    if (!parked) return say('Park a vehicle in the showroom first');
+    if (!spend(5000)) return;
+    parked.paintName = label;
+    parked.paintColour = colour;
+    S.showroomCars[S.showroomCars.length - 1] = parked;
+    save();
+    say('New paint selected: ' + label);
+    DDUpgradeMenu();
+  }
+
+  function DDShowroomUpgrade() { DDUpgradeMenu(); }
+
+  // A parked vehicle unlocks both upgrade and purchase choices at the showroom.
+  showroom = function (i = selected) {
+    selected = i;
+    const item = cars[i];
+    if (!item) return;
+    const parked = S.showroomCars.length > 0;
+    const [name, kind, price, speed, handling, power] = item;
+    const actions = parked
+      ? '<button style="background:linear-gradient(135deg,#00b4d8,#075fd1);color:#fff;border:2px solid #9beaff;font-weight:900;box-shadow:0 0 16px #00cfff99" onclick="DDShowroomUpgrade()">⚡ UPGRADE VEHICLE</button>' +
+        btn('Buy this vehicle · ' + cash(price), 'checkout(true)')
+      : btn(S.fleet.includes(i) ? 'Select owned vehicle' : 'Buy · ' + cash(price), 'checkout(true)');
+    menu(name + ' · ' + kind,
+      '<p>' + cash(price) + '　 /　 Wallet ' + cash(S.money) + '</p>' +
+      '<p>' + speed + ' km/h　 ·　 Handling ' + handling + '/100<br>Acceleration ' + power + ' m/s²</p>' +
+      btn('Inspect on podium', 'resume()') +
+      btn('Test drive', 'checkout(false)') +
+      actions +
+      '<p><b>SPORT & PREMIUM LINEUP</b><br>' +
+      cars.slice(1).map((c, j) => btn((j + 1 === i ? '◆ ' : '') + c[0] + ' · ' + cash(c[2]), 'showroom(' + (j + 1) + ')')).join('') +
+      '</p>');
+  };
+
+  // F opens showroom choices on foot after the player has parked outside.
+  interact = function () {
+    if (!ride && atShowroom() && Math.hypot(x + 32, z + 23) < 34) {
+      const parked = S.showroomCars.length > 0;
+      const parkingInfo = parked
+        ? '<p>Forecourt parking: ' + S.showroomCars.length + ' vehicle(s) parked and saved.</p>' +
+          '<button style="background:linear-gradient(135deg,#00b4d8,#075fd1);color:#fff;border:2px solid #9beaff;font-weight:900;box-shadow:0 0 16px #00cfff99" onclick="DDShowroomUpgrade()">⚡ UPGRADE VEHICLE</button>'
+        : '<p>Walk in on foot to browse and purchase vehicles.</p>';
+      const choices = cars.slice(1).map((c, j) =>
+        btn(c[0] + ' · ' + cash(c[2]), 'showroom(' + (j + 1) + ')')
+      ).join('');
+      menu('DECCAN MOTOR SHOWROOM',
+        parkingInfo +
+        btn('Browse & purchase vehicles', 'showroom(' + (selected || 1) + ')') +
+        choices +
+        btn('Leave showroom', 'resume()'));
+      return;
+    }
+    return previousInteract();
+  };
+
+  Object.assign(window, { DDShowroomUpgrade, DDUpgradeMenu, DDEngineUpgrade, DDPaintVehicle });
   save();
 })();
 </script>
